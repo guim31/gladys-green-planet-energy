@@ -283,3 +283,13 @@ test('a first read that fails is tried again 5 minutes later', async () => {
   assert.equal(world.api.count('prices'), 2);
   assert.equal(last(world.gladys, FEATURE.PRICE_NOW), 0.9852); // 10:05
 });
+
+test('"Refresh now" with nothing known yet asks again and says the endpoint is down', async () => {
+  const world = await createWorld({ connect: false });
+  world.api.down = true;
+  await world.gladys.connect();
+  const ack = await world.gladys.fake.action('refresh');
+  assert.equal(ack.success, false);
+  assert.equal(world.api.count('prices'), 2);
+  assert.match(ack.error.fr, /injoignable/);
+});

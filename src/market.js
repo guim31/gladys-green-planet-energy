@@ -99,7 +99,9 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
       const today = marketDay(new Date(at));
       let changed = false;
       let windRead = false;
-      const readPrices = pricesDue(at) !== null || (force && at - lastAttemptAt >= MANUAL_MIN_MS);
+      const readPrices =
+        pricesDue(at) !== null ||
+        (force && (lastSuccessAt === null || at - lastAttemptAt >= MANUAL_MIN_MS));
       if (readPrices) {
         lastAttemptAt = at;
         const fresh = await fetchPrices({ from: addDays(today, -1), to: addDays(today), fetch });
