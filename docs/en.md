@@ -1,61 +1,165 @@
-# Demo Devices Template
+# Green Planet Energy
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The dynamic electricity prices of [Green Planet Energy](https://green-planet-energy.de)
+(tariff Ökostrom flex, Germany) in Gladys: the price of the current quarter hour,
+today's and tomorrow's figures, the wind signal of Green Planet Energy's own wind
+farms, a price chart, scene triggers to run your appliances when electricity is
+cheapest, and an energy contract that prices your consumption.
 
-## What you get
+This integration is not affiliated with Green Planet Energy. It was developed
+without a Green Planet Energy contract nor a real meter, on real answers of the
+public price endpoint: feedback welcome.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Overview
+
+Green Planet Energy publishes, without account or key, on the price page of its
+customer portal:
+
+- the **price billed per kWh** of the dynamic tariff Ökostrom flex, for each quarter
+  hour: the EPEX day-ahead exchange price plus a fixed share set by the contract;
+- the **wind signal**: how far the production of its own wind farms is from the
+  day's average, in %. From +20 %, Green Planet Energy speaks of a surplus.
+
+Tomorrow's prices are published in the early afternoon. Every time is shown in
+German time, and a day runs from midnight to midnight in Germany, whatever the
+timezone of your Gladys.
+
+## Requirements
+
+- Gladys Assistant 5.3.0 or later.
+- Internet access from Gladys to `mein.green-planet-energy.de`.
+- Nothing else: no account, no API key, no hardware. The prices are those of the
+  Ökostrom flex tariff; the base price of your contract is not published.
+
+## Installation
+
+1. In Gladys, open **Integrations → Install from GitHub** and enter
+   `https://github.com/guim31/gladys-green-planet-energy`.
+2. Open the integration, check the configuration, save.
+3. Open the **Discovery** tab and add the **Green Planet Energy** device.
+4. On a dashboard, add the **Electricity prices** widget.
+5. Optional: on your electricity meter, create an **Ökostrom flex** contract (see
+   below).
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Field                         | Default | What it does                                                      |
+| ----------------------------- | ------- | ----------------------------------------------------------------- |
+| Language of the feature names | French  | Used when the device is added: the names do not change afterwards |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+The **Refresh the prices now** button reads Green Planet Energy at once and shows
+what it publishes for today and tomorrow: use it to check the connection.
 
-## Actions
+## The Green Planet Energy device
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+One device, read-only, refreshed by the integration itself every minute (the prices
+are read from Green Planet Energy once an hour).
 
-## Scenes
+| Feature                          | Type    | Value                                                        |
+| -------------------------------- | ------- | ------------------------------------------------------------ |
+| Current price (€/kWh)            | Price   | Price of the current quarter hour                            |
+| Average price today (€/kWh)      | Price   | Average of the quarter hours of the day                      |
+| Lowest price today (€/kWh)       | Price   | Cheapest quarter hour of the day                             |
+| Highest price today (€/kWh)      | Price   | Most expensive quarter hour of the day                       |
+| Cheapest time today              | Text    | Start of the cheapest quarter hour, `HH:MM`                  |
+| Average price tomorrow (€/kWh)   | Price   | Once tomorrow is published                                   |
+| Lowest price tomorrow (€/kWh)    | Price   | Once tomorrow is published                                   |
+| Highest price tomorrow (€/kWh)   | Price   | Once tomorrow is published                                   |
+| Cheapest time tomorrow           | Text    | `HH:MM`, or "Not published yet"                              |
+| Wind signal (% vs daily average) | Counter | Production of the wind farms compared with the day's average |
+| Wind surplus                     | Binary  | On when the wind signal is +20 % or more                     |
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+Gladys has no €/kWh unit: the prices show in euros, the name says per what.
+Tomorrow's prices keep the values of the last publication until the next one: in the
+morning they are those of the day that has begun.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Dashboard widget
 
-## Dashboard
+**Electricity prices** shows three tiles (now, today's average, wind signal), the
+price curve of today and tomorrow with the cheapest and the most expensive quarter
+hour of each day marked and a line at the current time, then the cheapest time of
+today and tomorrow, tomorrow's average and whether the wind is in surplus. Two
+settings of the widget hide tomorrow's prices and the wind signal.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+## Scene triggers
+
+Two triggers, in the scene editor under **Green Planet Energy**. They look at the
+quarter hours of the current day (midnight to midnight).
+
+### Cheapest time of the day begins
+
+Fires once a day, at the start of the cheapest run of consecutive quarter hours of
+the day. Pick the length of the run: 15 or 30 minutes, 1, 2, 3, 4, 6 or 8 hours.
+Variables: average price of the run, start and end time.
+
+### Price goes below a threshold
+
+Fires when the quarter hour that begins is under the threshold while the one before
+was not: once per crossing, not every quarter hour under it. Pick the threshold,
+from 0.00 to 1.50 €/kWh in steps of 0.05. Variables: price, start time, and until
+when the price stays under the threshold (as far as the published prices go).
+
+The triggers fire when the quarter hour begins, at most 5 minutes late (Gladys or
+the integration restarting): a quarter hour that began longer ago fires nothing.
+
+## Energy contract
+
+The integration feeds a price calendar, `green-planet-energy-flex`, with every
+quarter-hour price it reads (yesterday, today and tomorrow), and offers a contract
+template, **Green Planet Energy Ökostrom flex**. In Gladys, create a contract on
+your electricity meter from this template: Gladys then computes the cost of your
+consumption with the price of each quarter hour, like its own contracts.
+
+The template asks for two values: your **monthly base price** (Grundpreis, in € per
+month including VAT, written on your contract; 0 by default) and a **price when none
+is known**, used for a quarter hour without a published price (0.35 €/kWh by
+default). Your consumption must come from an electricity meter Gladys follows in its
+energy monitoring.
+
+## Scene examples
+
+- **Dishwasher in the cheapest 3 hours**: trigger _Cheapest time of the day begins_,
+  3 hours → turn on the dishwasher plug.
+- **Charge the car when it gets cheap**: trigger _Price goes below a threshold_,
+  0.30 €/kWh → turn on the charger; a second scene when _Current price_ goes above
+  0.35 → turn it off.
+- **Use the wind**: when _Wind surplus_ turns on → send a message "Green Planet
+  Energy's wind farms produce more than usual".
+
+## Refresh and API usage
+
+Green Planet Energy publishes no quota for this endpoint of its customer portal. The
+integration keeps its use low:
+
+- one refresh an hour: one request for the prices (yesterday to tomorrow) and one
+  for the wind signal of the day;
+- after a failure, retries after 15, 30 then 60 minutes; the last known prices stay
+  in use meanwhile (prices are known a day ahead).
+
+The states are published only when they change, plus a reminder every 6 hours.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"Green Planet Energy cannot be reached"** in the Configuration screen: Gladys
+  has no internet access, or the portal is down. The last known prices stay in use;
+  press **Refresh the prices now** to try again.
+- **"publishes no price for today"**: the portal answered with no price for the day.
+  The integration tries again every hour.
+- **No value on the device**: add the device from the Discovery tab first; its values
+  arrive at once.
+- **No wind signal**: the wind signal is read separately; when it fails, the prices
+  carry on and the wind features keep their last value.
+- **Debug logs**: set `LOG_LEVEL=debug` on the container to see every refresh.
+
+## Limitations
+
+- Germany only, prices of the Ökostrom flex tariff. The fixed share of your own
+  contract may differ from the one the portal shows.
+- The endpoint is the one of the customer portal, not a documented API: Green Planet
+  Energy may change it without notice.
+- The triggers look at the current day only: a cheapest run never spans midnight.
+- Read-only: nothing is controlled by the integration itself.
+- The feature names are set when the device is added; changing the language later
+  does not rename them.
+- Developed without a Green Planet Energy contract: the costs of the energy contract
+  have not been checked against a real bill.

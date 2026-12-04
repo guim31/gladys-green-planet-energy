@@ -1,67 +1,173 @@
-# Template de démonstration
+# Green Planet Energy
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Les prix dynamiques de l'électricité de [Green Planet Energy](https://green-planet-energy.de)
+(tarif Ökostrom flex, Allemagne) dans Gladys : le prix du quart d'heure en cours,
+les chiffres du jour et du lendemain, le signal éolien des parcs de Green Planet
+Energy, une courbe des prix, des déclencheurs de scène pour lancer vos appareils
+quand l'électricité est la moins chère, et un contrat d'énergie qui chiffre votre
+consommation.
 
-## Ce que vous obtenez
+Cette intégration n'a aucun lien avec Green Planet Energy. Elle a été développée
+sans contrat Green Planet Energy ni compteur réel, sur de vraies réponses du point
+d'accès public des prix : vos retours sont les bienvenus.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Présentation
+
+Green Planet Energy publie, sans compte ni clé, sur la page des prix de son espace
+client :
+
+- le **prix facturé par kWh** du tarif dynamique Ökostrom flex, pour chaque quart
+  d'heure : le prix de la bourse EPEX day-ahead plus une part fixe prévue par le
+  contrat ;
+- le **signal éolien** : l'écart entre la production de ses propres éoliennes et la
+  moyenne du jour, en %. À partir de +20 %, Green Planet Energy parle de surplus.
+
+Les prix du lendemain sont publiés en début d'après-midi. Toutes les heures sont en
+heure allemande, et une journée va de minuit à minuit en Allemagne, quel que soit le
+fuseau de votre Gladys.
+
+## Prérequis
+
+- Gladys Assistant 5.3.0 ou plus récent.
+- Un accès à Internet depuis Gladys vers `mein.green-planet-energy.de`.
+- Rien d'autre : ni compte, ni clé d'API, ni matériel. Les prix sont ceux du tarif
+  Ökostrom flex ; le prix de base de votre contrat n'est pas publié.
+
+## Installation
+
+1. Dans Gladys, ouvrez **Intégrations → Installer depuis GitHub** et saisissez
+   `https://github.com/guim31/gladys-green-planet-energy`.
+2. Ouvrez l'intégration, vérifiez la configuration, enregistrez.
+3. Ouvrez l'onglet **Découverte** et ajoutez l'appareil **Green Planet Energy**.
+4. Sur un tableau de bord, ajoutez le widget **Prix de l'électricité**.
+5. Facultatif : sur votre compteur électrique, créez un contrat **Ökostrom flex**
+   (voir plus bas).
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+| Champ                              | Défaut   | Rôle                                                                     |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------ |
+| Langue des noms de fonctionnalités | Français | Utilisée quand l'appareil est ajouté : les noms ne changent plus ensuite |
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Le bouton **Relever les prix maintenant** interroge Green Planet Energy tout de
+suite et affiche ce qu'il publie pour aujourd'hui et demain : utile pour vérifier la
+connexion.
 
-## Actions
+## L'appareil Green Planet Energy
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Un seul appareil, en lecture seule, actualisé par l'intégration elle-même chaque
+minute (les prix sont lus chez Green Planet Energy une fois par heure).
 
-## Scènes
+| Fonctionnalité                    | Type     | Valeur                                                 |
+| --------------------------------- | -------- | ------------------------------------------------------ |
+| Prix actuel (€/kWh)               | Prix     | Prix du quart d'heure en cours                         |
+| Prix moyen du jour (€/kWh)        | Prix     | Moyenne des quarts d'heure de la journée               |
+| Prix min du jour (€/kWh)          | Prix     | Quart d'heure le moins cher de la journée              |
+| Prix max du jour (€/kWh)          | Prix     | Quart d'heure le plus cher de la journée               |
+| Heure la moins chère du jour      | Texte    | Début du quart d'heure le moins cher, `HH:MM`          |
+| Prix moyen de demain (€/kWh)      | Prix     | Dès que le lendemain est publié                        |
+| Prix min de demain (€/kWh)        | Prix     | Dès que le lendemain est publié                        |
+| Prix max de demain (€/kWh)        | Prix     | Dès que le lendemain est publié                        |
+| Heure la moins chère demain       | Texte    | `HH:MM`, ou « Pas encore publié »                      |
+| Signal vent (% / moyenne du jour) | Compteur | Production des éoliennes comparée à la moyenne du jour |
+| Surplus éolien                    | Binaire  | Allumé quand le signal éolien atteint +20 % ou plus    |
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Gladys n'a pas d'unité €/kWh : les prix s'affichent en euros, le nom dit par quoi.
+Les prix de demain gardent les valeurs de la dernière publication jusqu'à la
+suivante : le matin, ce sont celles de la journée commencée.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## Widget du tableau de bord
 
-## Tableau de bord
+**Prix de l'électricité** affiche trois tuiles (maintenant, moyenne du jour, signal
+éolien), la courbe des prix du jour et du lendemain avec le quart d'heure le moins
+cher et le plus cher de chaque jour et un trait à l'heure actuelle, puis l'heure la
+moins chère du jour et du lendemain, la moyenne de demain et l'état du vent. Deux
+réglages du widget masquent les prix de demain et le signal éolien.
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+## Déclencheurs de scène
+
+Deux déclencheurs, dans l'éditeur de scènes sous **Green Planet Energy**. Ils
+regardent les quarts d'heure de la journée en cours (de minuit à minuit).
+
+### Le moment le moins cher du jour commence
+
+Se déclenche une fois par jour, au début de la plage de quarts d'heure consécutifs
+la moins chère du jour. Choisissez la durée : 15 ou 30 minutes, 1, 2, 3, 4, 6 ou
+8 heures. Variables : prix moyen de la plage, heure de début et de fin.
+
+### Le prix passe sous un seuil
+
+Se déclenche quand le quart d'heure qui commence est sous le seuil alors que le
+précédent ne l'était pas : une fois par passage, pas à chaque quart d'heure sous le
+seuil. Choisissez le seuil, de 0,00 à 1,50 €/kWh par pas de 0,05. Variables : prix,
+heure de début, et jusqu'à quand le prix reste sous le seuil (d'après les prix
+publiés).
+
+Les déclencheurs partent au début du quart d'heure, avec 5 minutes de retard au plus
+(redémarrage de Gladys ou de l'intégration) : un quart d'heure commencé depuis plus
+longtemps ne déclenche rien.
+
+## Contrat d'énergie
+
+L'intégration alimente un calendrier de prix, `green-planet-energy-flex`, avec
+chaque prix au quart d'heure qu'elle lit (hier, aujourd'hui et demain), et propose
+un modèle de contrat, **Green Planet Energy Ökostrom flex**. Dans Gladys, créez un
+contrat sur votre compteur électrique à partir de ce modèle : Gladys calcule alors
+le coût de votre consommation avec le prix de chaque quart d'heure, comme pour ses
+propres contrats.
+
+Le modèle demande deux valeurs : votre **prix de base mensuel** (Grundpreis, en € par
+mois TTC, indiqué sur votre contrat ; 0 par défaut) et un **prix quand aucun n'est
+connu**, utilisé pour un quart d'heure sans prix publié (0,35 €/kWh par défaut).
+Votre consommation doit venir d'un compteur électrique suivi par le module énergie
+de Gladys.
+
+## Exemples de scènes
+
+- **Lave-vaisselle pendant les 3 heures les moins chères** : déclencheur _Le moment
+  le moins cher du jour commence_, 3 heures → allumer la prise du lave-vaisselle.
+- **Recharger la voiture quand ça devient bon marché** : déclencheur _Le prix passe
+  sous un seuil_, 0,30 €/kWh → allumer la borne ; une seconde scène quand _Prix
+  actuel_ dépasse 0,35 → l'éteindre.
+- **Profiter du vent** : quand _Surplus éolien_ s'allume → envoyer un message « Les
+  éoliennes de Green Planet Energy produisent plus que d'habitude ».
+
+## Actualisation et usage de l'API
+
+Green Planet Energy ne publie aucun quota pour ce point d'accès de son espace
+client. L'intégration le ménage :
+
+- une actualisation par heure : une requête pour les prix (d'hier à demain) et une
+  pour le signal éolien du jour ;
+- après un échec, nouvel essai au bout de 15, 30 puis 60 minutes ; les derniers prix
+  connus restent utilisés entre-temps (les prix sont connus un jour à l'avance).
+
+Les états ne sont publiés que lorsqu'ils changent, avec un rappel toutes les 6 heures.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Green Planet Energy est injoignable »** dans l'écran de configuration : Gladys
+  n'a pas accès à Internet, ou l'espace client est en panne. Les derniers prix connus
+  restent utilisés ; appuyez sur **Relever les prix maintenant** pour réessayer.
+- **« ne publie aucun prix pour aujourd'hui »** : l'espace client a répondu sans prix
+  pour la journée. L'intégration réessaie chaque heure.
+- **Aucune valeur sur l'appareil** : ajoutez d'abord l'appareil depuis l'onglet
+  Découverte ; ses valeurs arrivent aussitôt.
+- **Pas de signal éolien** : il est lu à part ; en cas d'échec, les prix continuent
+  et les fonctionnalités du vent gardent leur dernière valeur.
+- **Logs de débogage** : définissez `LOG_LEVEL=debug` sur le conteneur pour voir
+  chaque actualisation.
+
+## Limites
+
+- Allemagne uniquement, prix du tarif Ökostrom flex. La part fixe de votre propre
+  contrat peut différer de celle affichée par l'espace client.
+- Le point d'accès est celui de l'espace client, pas une API documentée : Green
+  Planet Energy peut le changer sans prévenir.
+- Les déclencheurs ne regardent que la journée en cours : une plage la moins chère ne
+  passe jamais minuit.
+- Lecture seule : l'intégration ne commande rien elle-même.
+- Les noms des fonctionnalités sont fixés à l'ajout de l'appareil ; changer la langue
+  ensuite ne les renomme pas.
+- Développée sans contrat Green Planet Energy : les coûts du contrat d'énergie n'ont
+  pas été comparés à une vraie facture.
