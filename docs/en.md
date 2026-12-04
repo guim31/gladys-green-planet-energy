@@ -131,10 +131,11 @@ energy monitoring.
 Green Planet Energy publishes no quota for this endpoint of its customer portal. The
 integration keeps its use low:
 
-- one refresh an hour: one request for the prices (yesterday to tomorrow) and one
-  for the wind signal of the day;
-- after a failure, retries after 15, 30 then 60 minutes; the last known prices stay
-  in use meanwhile (prices are known a day ahead).
+- one request an hour at most for the prices (yesterday to tomorrow), failures
+  included; the last known prices stay in use meanwhile (prices are known a day
+  ahead). **Refresh the prices now** reads them at once, not twice within 5 minutes;
+- one request every 3 hours for the wind signal of the day, plus one just after
+  midnight, none while the endpoint fails.
 
 The states are published only when they change, plus a reminder every 6 hours.
 

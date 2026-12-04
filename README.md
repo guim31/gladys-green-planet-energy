@@ -46,9 +46,9 @@ The user documentation, in four languages, is in [`docs/`](docs/en.md).
 
 The container calls the JSON-RPC endpoint of the customer portal,
 `POST https://mein.green-planet-energy.de/p2`: `getVerbrauchspreisUndWindsignal`
-for the quarter-hour prices (yesterday to tomorrow) and `getPrognoseWindsignal` for
-the wind signal of the day, once an hour, backing off after a failure; the last
-known prices stay in use meanwhile. A timer in the container refreshes the states
+for the quarter-hour prices (yesterday to tomorrow, one request an hour at most) and
+`getPrognoseWindsignal` for the wind signal of the day (every 3 hours and after
+midnight); the last known prices stay in use when a request fails or misses a day. A timer in the container refreshes the states
 every minute (the core's `onPoll` is only a fallback, Gladys#3198), publishes only
 what changed (plus a 6-hour heartbeat), feeds the energy calendar with new prices
 and fires the scene triggers when a quarter hour begins. A day is a day of

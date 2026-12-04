@@ -137,10 +137,12 @@ de Gladys.
 Green Planet Energy ne publie aucun quota pour ce point d'accès de son espace
 client. L'intégration le ménage :
 
-- une actualisation par heure : une requête pour les prix (d'hier à demain) et une
-  pour le signal éolien du jour ;
-- après un échec, nouvel essai au bout de 15, 30 puis 60 minutes ; les derniers prix
-  connus restent utilisés entre-temps (les prix sont connus un jour à l'avance).
+- une requête par heure au plus pour les prix (d'hier à demain), échecs compris ;
+  les derniers prix connus restent utilisés entre-temps (les prix sont connus un
+  jour à l'avance). **Relever les prix maintenant** les lit tout de suite, mais pas
+  deux fois en 5 minutes ;
+- une requête toutes les 3 heures pour le signal éolien du jour, plus une juste
+  après minuit, aucune tant que le point d'accès est en échec.
 
 Les états ne sont publiés que lorsqu'ils changent, avec un rappel toutes les 6 heures.
 

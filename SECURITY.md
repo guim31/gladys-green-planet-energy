@@ -37,8 +37,9 @@ What the integration handles:
   container is the integration token Gladys gives it, never logged.
 - **`/data`** holds one file, `scene-events.json`: the start of the last quarter
   hour whose scene events were sent. Nothing personal.
-- **Network**: outbound HTTPS to `mein.green-planet-energy.de` only, two
-  requests an hour (prices and wind signal); nothing listens, nothing on the
+- **Network**: outbound HTTPS to `mein.green-planet-energy.de` only, one
+  request an hour at most for the prices and one every 3 hours for the wind
+  signal; nothing listens, nothing on the
   local network.
 
 Out of scope: Gladys Assistant itself (see its

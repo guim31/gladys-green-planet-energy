@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../src/app.js';
 import { buildDevice, FEATURE } from '../src/device.js';
 import { normalizeConfig } from '../src/config.js';
@@ -40,11 +41,11 @@ test('the device shows the prices of the day, tomorrow and the wind', async () =
   assert.equal(last(gladys, FEATURE.WIND_SURPLUS), 1);
 });
 
-test('one request for the prices and one for the wind, an hour', async () => {
+test('the prices an hour, the wind every 3 hours and after midnight', async () => {
   const world = await createWorld({ at: '2026-12-03T07:00:00Z' });
   assert.equal(world.api.count('prices'), 1);
   assert.equal(world.api.count('wind'), 1);
-  // Yesterday to tomorrow, in German days.
+  // Yesterday to tomorrow, in German days; the wind of today only.
   assert.deepEqual(
     [world.api.requests[0].body.params.von, world.api.requests[0].body.params.bis],
     ['2026-12-02', '2026-12-04'],
@@ -57,16 +58,30 @@ test('one request for the prices and one for the wind, an hour', async () => {
   assert.equal(world.api.count('prices'), 1);
   await runFor(world, 1);
   assert.equal(world.api.count('prices'), 2);
+  assert.equal(world.api.count('wind'), 1);
+  await runFor(world, 120);
+  assert.equal(world.api.count('prices'), 4);
   assert.equal(world.api.count('wind'), 2);
 });
 
+test('a new day reads the wind signal of that day at once', async () => {
+  const world = await createWorld({ at: '2026-12-03T22:30:00Z' }); // 23:30
+  assert.equal(world.api.count('wind'), 1);
+  await runFor(world, 29);
+  assert.equal(world.api.count('wind'), 1);
+  await runFor(world, 1); // 00:00 on the 4th
+  assert.equal(world.api.count('wind'), 2);
+  assert.deepEqual(
+    [world.api.requests.at(-1).body.params.von, world.api.requests.at(-1).body.params.bis],
+    ['2026-12-04', '2026-12-04'],
+  );
+});
+
 test("before tomorrow's prices: the cheapest time tomorrow says so, then follows", async () => {
-  const world = await createWorld({ at: '2026-12-03T11:00:00Z' });
-  // Tomorrow not published: the fixture without the 4th.
-  world.api.answers.prices = withoutDay(FIXTURES.prices, '04.12.26');
-  world.gladys.forgetPublishedStates();
-  world.clock.advance(60 * MINUTE);
-  await world.app.cycle();
+  const world = await createWorld({
+    at: '2026-12-03T11:00:00Z',
+    answers: { prices: withoutDay(FIXTURES.prices, '04.12.26') },
+  });
   assert.equal(last(world.gladys, FEATURE.CHEAPEST_TIME_TOMORROW), 'Pas encore publié');
   const nudges = world.gladys.fake.widgetRefreshes.length;
 
@@ -76,7 +91,22 @@ test("before tomorrow's prices: the cheapest time tomorrow says so, then follows
   assert.ok(world.gladys.fake.widgetRefreshes.length > nudges, 'new prices nudge the widget');
 });
 
-test('a failure keeps the known prices and retries after 15, 30, 60 minutes', async () => {
+test('an answer missing a day never erases the known prices of that day', async () => {
+  const world = await createWorld();
+  const empty = structuredClone(FIXTURES.prices);
+  for (const key of ['datum', 'wert', 'wertBoersenpreis', 'datumVP', 'wertVP']) {
+    empty.result[key] = [];
+  }
+  world.api.answers.prices = empty;
+  await runFor(world, 60);
+  assert.equal(world.api.count('prices'), 2);
+  const snapshot = world.app.market.snapshot();
+  assert.equal(snapshot.todaySlots.length, 96);
+  assert.equal(snapshot.tomorrowSlots.length, 96);
+  assert.deepEqual(world.gladys.fake.connectionStatus, { connected: true });
+});
+
+test('a failure keeps the known prices and retries an hour later', async () => {
   const world = await createWorld();
   assert.deepEqual(world.gladys.fake.connectionStatus, { connected: true });
 
@@ -86,18 +116,17 @@ test('a failure keeps the known prices and retries after 15, 30, 60 minutes', as
   assert.equal(attempts(), 2);
   assert.equal(world.gladys.fake.connectionStatus.connected, false);
   assert.match(world.gladys.fake.connectionStatus.message.en, /last known prices/);
-  await runFor(world, 14);
-  assert.equal(attempts(), 2);
-  await runFor(world, 1);
-  assert.equal(attempts(), 3);
-  await runFor(world, 30);
-  assert.equal(attempts(), 4);
+  await runFor(world, 59);
+  assert.equal(attempts(), 2, 'one request an hour at most, failures included');
   // The quarter hours changed meanwhile: the current price follows the known data.
   assert.equal(last(world.gladys, FEATURE.PRICE_NOW), 0.9372); // 11:45
+  await runFor(world, 1);
+  assert.equal(attempts(), 3);
+  assert.equal(world.api.count('wind'), 1, 'no wind request while the endpoint fails');
 
   world.api.down = false;
   await runFor(world, 60);
-  assert.equal(attempts(), 5);
+  assert.equal(attempts(), 4);
   assert.deepEqual(world.gladys.fake.connectionStatus, { connected: true });
   // The status is sent on a change only.
   assert.equal(world.gladys.fake.connectionStatuses.length, 3);
@@ -131,6 +160,11 @@ test('the energy calendar receives every price once, then only what changes', as
 
 test('the "Refresh now" action reads Green Planet Energy and reports what it got', async () => {
   const world = await createWorld();
+  // Within 5 minutes of the last read: the known prices, no request.
+  const early = await world.gladys.fake.action('refresh');
+  assert.equal(early.success, true);
+  assert.equal(world.api.count('prices'), 1);
+  world.clock.advance(5 * MINUTE);
   const ack = await world.gladys.fake.action('refresh');
   assert.equal(ack.success, true);
   assert.equal(world.api.count('prices'), 2);
@@ -138,6 +172,7 @@ test('the "Refresh now" action reads Green Planet Energy and reports what it got
   assert.match(ack.data.message.fr, /Prix actuel : 0,985 €\/kWh/);
 
   world.api.down = true;
+  world.clock.advance(5 * MINUTE);
   const failed = await world.gladys.fake.action('refresh');
   assert.equal(failed.success, false);
   assert.match(failed.error.fr, /injoignable \(Green Planet Energy unreachable \(ENOTFOUND\)\)/);
@@ -185,7 +220,7 @@ test("the core's onPoll runs a cycle only when the timer missed one", async () =
   // An hour after the last cycle: the stalled timer is replaced.
   world.clock.advance(61 * MINUTE);
   assert.deepEqual(await world.gladys.fake.poll(device), { success: true });
-  assert.equal(world.api.requests.length, before + 2, 'one refresh: prices and wind');
+  assert.equal(world.api.requests.length, before + 1, 'one refresh of the prices');
 });
 
 test('a device added later receives all its states at once', async () => {
@@ -209,3 +244,29 @@ function withoutDay(body, prefix) {
   }
   return copy;
 }
+
+test('a calendar the core refuses is sent again after 15 minutes, not every minute', async () => {
+  const api = createFakeApi();
+  const gladys = createFakeGladys({}); // no calendar declared: 403
+  gladys.fake.devices = [buildDevice(gladys, normalizeConfig())];
+  let current = Date.parse('2026-12-03T09:00:00Z');
+  const app = createApp(gladys, {
+    fetch: api.fetch,
+    now: () => current,
+    timers: false,
+    dataDir: mkdtempSync(join(tmpdir(), 'gladys-green-planet-energy-')),
+  });
+  await gladys.connect();
+  const calls = () => gladys.fake.requests.filter((r) => r.path === '/energy/calendar').length;
+  assert.equal(calls(), 1);
+  for (let i = 0; i < 14; i += 1) {
+    current += MINUTE;
+    await app.cycle();
+  }
+  assert.equal(calls(), 1);
+  current += MINUTE;
+  await app.cycle();
+  assert.equal(calls(), 2);
+  // The prices go on regardless (10:15).
+  assert.equal(last(gladys, FEATURE.PRICE_NOW), 1.0099);
+});

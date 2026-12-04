@@ -1,16 +1,18 @@
 // -----------------------------------------------------------------------------
 // The prices the integration knows, and when to ask Green Planet Energy again.
 //
-// One refresh an hour at most (a free endpoint of the customer portal, no
-// published quota: be gentle), each one reading
-//   - the prices from yesterday to tomorrow (yesterday for the energy
+// A free endpoint of the customer portal, no published quota: be gentle.
+//   - the prices, from yesterday to tomorrow (yesterday for the energy
 //     calendar: the meter data of the last hours arrives late; tomorrow as soon
-//     as it is published, in the early afternoon);
-//   - the wind signal of today.
-// After a failure: again after 15, 30 then 60 minutes. The data of the last
-// successful refresh stays in use meanwhile: prices are known a day ahead,
-// an hour without the endpoint changes nothing for the current price.
-// A failed wind signal does not fail the refresh: the prices matter more.
+//     as it is published, in the early afternoon): one request an hour at
+//     most, failures included (prices are known a day ahead: an hour without
+//     the endpoint changes nothing for the current price). The user's
+//     "Refresh now" may ask sooner, not twice within 5 minutes;
+//   - the wind signal of today (the endpoint answers for the current day
+//     only): every 3 hours, and once more when a new day begins, so the
+//     signal of yesterday evening does not stay on after midnight.
+// An answer missing a day (a glitch, tomorrow not published) never erases the
+// known prices of that day. A failed wind signal does not fail the refresh.
 // -----------------------------------------------------------------------------
 
 import { fetchPrices, fetchWind } from './gpe.js';
@@ -19,7 +21,11 @@ import { addDays, marketDay } from './time.js';
 
 const MINUTE = 60 * 1000;
 export const REFRESH_MS = 60 * MINUTE;
-const FAILURE_BACKOFF_MS = [15, 30, 60].map((minutes) => minutes * MINUTE);
+export const WIND_REFRESH_MS = 3 * 60 * MINUTE;
+export const MANUAL_MIN_MS = 5 * MINUTE;
+// The minute timer ticks a few seconds after the minute: without this
+// margin the hourly refresh would drift by a minute every hour.
+const TICK_MARGIN_MS = 5000;
 // The portal calls a production 20 % above the day's average a surplus.
 export const WIND_SURPLUS_PERCENT = 20;
 
@@ -33,21 +39,31 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
   let wind = [];
   let lastSuccessAt = null;
   let lastAttemptAt = null;
-  let failures = 0;
+  let lastWindAttemptAt = null;
   let windError = null;
 
-  function dueReason(at) {
-    if (lastAttemptAt !== null && failures > 0) {
-      const wait = FAILURE_BACKOFF_MS[Math.min(failures, FAILURE_BACKOFF_MS.length) - 1];
-      return at - lastAttemptAt >= wait ? 'retry after a failure' : null;
-    }
-    if (lastSuccessAt === null) {
+  function pricesDue(at) {
+    if (lastAttemptAt === null) {
       return 'first refresh';
     }
-    if (at - lastSuccessAt >= REFRESH_MS) {
-      return 'hourly refresh';
+    if (at - lastAttemptAt < REFRESH_MS - TICK_MARGIN_MS) {
+      return null;
     }
-    return null;
+    return lastSuccessAt === lastAttemptAt ? 'hourly refresh' : 'retry after a failure';
+  }
+
+  function windDue(at) {
+    // Not while the endpoint fails: the prices retry first.
+    if (lastSuccessAt === null || lastSuccessAt !== lastAttemptAt) {
+      return null;
+    }
+    if (lastWindAttemptAt === null) {
+      return 'first wind signal';
+    }
+    if (marketDay(new Date(lastWindAttemptAt)) !== marketDay(new Date(at))) {
+      return 'wind signal of a new day';
+    }
+    return at - lastWindAttemptAt >= WIND_REFRESH_MS - TICK_MARGIN_MS ? 'wind refresh' : null;
   }
 
   return {
@@ -65,37 +81,43 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
 
     /** @returns {string | null} why a refresh is due now, or null */
     dueReason() {
-      return dueReason(now());
+      const at = now();
+      return pricesDue(at) ?? windDue(at);
     },
 
     /**
-     * Read the prices around today, then the wind signal.
+     * Read the prices around today and the wind signal, those that are due.
+     * @param {{ force?: boolean }} [options] the user's action: the prices
+     *   are read unless they were less than 5 minutes ago
      * @throws {import('./gpe.js').GpeError} prices kept as they were
      */
-    async refresh() {
+    async refresh({ force = false } = {}) {
       const at = now();
-      lastAttemptAt = at;
       const today = marketDay(new Date(at));
-      let fresh;
-      try {
-        fresh = await fetchPrices({ from: addDays(today, -1), to: addDays(today), fetch });
-      } catch (err) {
-        failures += 1;
-        throw err;
+      let changed = false;
+      let windRead = false;
+      const readPrices = pricesDue(at) !== null || (force && at - lastAttemptAt >= MANUAL_MIN_MS);
+      if (readPrices) {
+        lastAttemptAt = at;
+        const fresh = await fetchPrices({ from: addDays(today, -1), to: addDays(today), fetch });
+        const merged = merge(prices, fresh, addDays(today, -1));
+        changed = fingerprint(merged) !== fingerprint(prices);
+        prices = merged;
+        lastSuccessAt = at;
       }
-      const changed = fingerprint(fresh) !== fingerprint(prices);
-      prices = fresh;
-      lastSuccessAt = at;
-      failures = 0;
-      try {
-        wind = await fetchWind({ from: today, to: today, fetch });
-        windError = null;
-      } catch (err) {
-        // The last known signal of today stays; another day's would lie.
-        wind = wind.filter((slot) => marketDay(slot.start) === today);
-        windError = err;
+      if (windDue(at) !== null) {
+        lastWindAttemptAt = at;
+        windRead = true;
+        try {
+          wind = await fetchWind({ from: today, to: today, fetch });
+          windError = null;
+        } catch (err) {
+          // The last known signal of today stays; another day's would lie.
+          wind = wind.filter((slot) => marketDay(slot.start) === today);
+          windError = err;
+        }
       }
-      return { changed };
+      return { changed, pricesRead: readPrices, windRead };
     },
 
     /**
@@ -121,6 +143,19 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
       };
     },
   };
+}
+
+/**
+ * The fresh slots, plus the known ones of the days the answer does not carry
+ * (from `oldest` on).
+ */
+function merge(known, fresh, oldest) {
+  const freshDays = new Set(fresh.map((slot) => marketDay(slot.start)));
+  const kept = known.filter((slot) => {
+    const day = marketDay(slot.start);
+    return day >= oldest && !freshDays.has(day);
+  });
+  return [...kept, ...fresh].sort((a, b) => a.start - b.start);
 }
 
 function fingerprint(slots) {

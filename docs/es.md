@@ -135,11 +135,12 @@ energía de Gladys.
 Green Planet Energy no publica ningún cupo para este punto de acceso de su área de
 clientes. La integración lo usa con moderación:
 
-- una actualización por hora: una petición para los precios (de ayer a mañana) y otra
-  para la señal eólica del día;
-- tras un fallo, nuevos intentos a los 15, 30 y después 60 minutos; mientras tanto se
-  siguen usando los últimos precios conocidos (los precios se conocen con un día de
-  antelación).
+- una petición por hora como máximo para los precios (de ayer a mañana), fallos
+  incluidos; mientras tanto se siguen usando los últimos precios conocidos (los
+  precios se conocen con un día de antelación). **Consultar los precios ahora** los
+  lee al momento, pero no dos veces en 5 minutos;
+- una petición cada 3 horas para la señal eólica del día, más otra justo después de
+  medianoche, ninguna mientras el punto de acceso falle.
 
 Los estados solo se publican cuando cambian, con un recordatorio cada 6 horas.
 

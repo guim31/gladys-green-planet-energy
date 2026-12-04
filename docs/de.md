@@ -136,11 +136,12 @@ Energieüberwachung von Gladys verfolgt.
 Green Planet Energy veröffentlicht kein Kontingent für diesen Endpunkt seines
 Kundenportals. Die Integration nutzt ihn sparsam:
 
-- eine Aktualisierung pro Stunde: eine Anfrage für die Preise (gestern bis morgen)
-  und eine für das Windsignal des Tages;
-- nach einem Fehler neue Versuche nach 15, 30 und dann 60 Minuten; die zuletzt
-  bekannten Preise bleiben in der Zwischenzeit in Gebrauch (die Preise sind einen Tag
-  im Voraus bekannt).
+- höchstens eine Anfrage pro Stunde für die Preise (gestern bis morgen), Fehler
+  eingeschlossen; die zuletzt bekannten Preise bleiben in der Zwischenzeit in
+  Gebrauch (die Preise sind einen Tag im Voraus bekannt). **Preise jetzt abrufen**
+  liest sie sofort, aber nicht zweimal innerhalb von 5 Minuten;
+- eine Anfrage alle 3 Stunden für das Windsignal des Tages, dazu eine kurz nach
+  Mitternacht, keine, solange der Endpunkt gestört ist.
 
 Die Zustände werden nur bei einer Änderung veröffentlicht, mit einer Erinnerung alle
 6 Stunden.

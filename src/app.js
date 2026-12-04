@@ -26,6 +26,8 @@ import { buildPricesContent, formatPrice, WIDGET } from './widget.js';
 const logger = createLogger({ name: 'green-planet-energy' });
 
 const MINUTE = 60 * 1000;
+const MANUAL = 'asked by the user';
+const CALENDAR_RETRY_MS = 15 * MINUTE;
 // A value that does not change (tomorrow's average, a steady wind signal) is
 // sent again every 6 hours: without a recent value, Gladys shows "no recent
 // value".
@@ -92,31 +94,37 @@ export function createApp(gladys, options = {}) {
    * @param {{ rethrow?: boolean }} [options]
    */
   async function refresh(reason, { rethrow = false } = {}) {
-    logger.debug(`Reading the prices (${reason})`);
+    logger.debug(`Reading Green Planet Energy (${reason})`);
     try {
-      const { changed } = await market.refresh();
-      const snapshot = market.snapshot();
-      const summary =
-        `${snapshot.todaySlots.length} quarter hours today, ` +
-        `${snapshot.tomorrowSlots.length} tomorrow`;
-      if (!announced) {
-        logger.info(`Green Planet Energy reachable: ${summary}`);
-        announced = true;
-      } else {
-        logger.debug(`Prices read: ${summary}${changed ? ', new prices' : ''}`);
+      const { changed, pricesRead, windRead } = await market.refresh({
+        force: reason === MANUAL,
+      });
+      if (windRead) {
+        if (market.windError) {
+          issues.fail('wind', `Wind signal not read (${market.windError.message})`);
+        } else {
+          issues.ok('wind', 'Wind signal read again');
+        }
       }
-      issues.ok('api', `Green Planet Energy answers again: ${summary}`);
-      if (market.windError) {
-        issues.fail('wind', `Wind signal not read (${market.windError.message})`);
-      } else {
-        issues.ok('wind', 'Wind signal read again');
-      }
-      if (snapshot.todaySlots.length === 0) {
-        issues.fail('today', 'Green Planet Energy publishes no price for today');
-        await setStatus(false, TEXT.noPriceToday);
-      } else {
-        issues.ok('today', 'Green Planet Energy publishes the prices of today again');
-        await setStatus(true);
+      if (pricesRead) {
+        const snapshot = market.snapshot();
+        const summary =
+          `${snapshot.todaySlots.length} quarter hours today, ` +
+          `${snapshot.tomorrowSlots.length} tomorrow`;
+        if (!announced) {
+          logger.info(`Green Planet Energy reachable: ${summary}`);
+          announced = true;
+        } else {
+          logger.debug(`Prices read: ${summary}${changed ? ', new prices' : ''}`);
+        }
+        issues.ok('api', `Green Planet Energy answers again: ${summary}`);
+        if (snapshot.todaySlots.length === 0) {
+          issues.fail('today', 'Green Planet Energy publishes no price for today');
+          await setStatus(false, TEXT.noPriceToday);
+        } else {
+          issues.ok('today', 'Green Planet Energy publishes the prices of today again');
+          await setStatus(true);
+        }
       }
       if (changed) {
         refreshWidget();
@@ -130,7 +138,13 @@ export function createApp(gladys, options = {}) {
     }
   }
 
+  // A refused batch (the core not ready, a 400) waits 15 minutes before it
+  // is sent again, rather than every minute.
+  let calendarRetryAt = 0;
   async function feedCalendar() {
+    if (now() < calendarRetryAt) {
+      return;
+    }
     try {
       const count = await calendar.publish(market.prices, now());
       if (count > 0) {
@@ -138,6 +152,7 @@ export function createApp(gladys, options = {}) {
       }
       issues.ok('calendar', 'Energy calendar accepted by Gladys again');
     } catch (err) {
+      calendarRetryAt = now() + CALENDAR_RETRY_MS;
       issues.fail('calendar', `Feeding the energy calendar failed (${err.message})`);
     }
   }
@@ -195,7 +210,7 @@ export function createApp(gladys, options = {}) {
 
   async function runCycle({ forceRefresh = false } = {}) {
     lastCycleAt = now();
-    const reason = forceRefresh ? 'asked by the user' : market.dueReason();
+    const reason = forceRefresh ? MANUAL : market.dueReason();
     if (reason) {
       await refresh(reason, { rethrow: forceRefresh });
     }
@@ -320,6 +335,7 @@ export function createApp(gladys, options = {}) {
       await ledger.load();
       // The core may have lost what was sent before (a restore, a reinstall).
       calendar.reset();
+      calendarRetryAt = 0;
       stopped = false;
       schedule();
       await cycle();

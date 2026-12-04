@@ -302,5 +302,8 @@ pas s'en servir.
   `green-planet-energy-oekostrom-flex` (`price_from_calendar` + repli `{{input:fallback_price}}` +
   `fixed` mensuel `{{input:base_price}}`). Le faux Gladys exige `energyCalendars: { clé: [] }` à la
   création, sinon 403. Clés figées une fois publiées. Coûts jamais vérifiés sur une vraie facture.
-- Une requête par heure au plus (prix + vent), repli 15/30/60 min après échec ; pas de relance
-  rapprochée en attendant le lendemain (publié en début d'après-midi).
+- Prix : une requête par heure au plus, échecs compris (l'action manuelle pas deux fois en 5 min) ;
+  vent : toutes les 3 h et juste après minuit (le point d'accès ne sert que le jour même), jamais
+  pendant une panne. Une réponse vide ou sans un jour n'efface pas les prix connus de ce jour (fusion
+  par jour). Calendrier refusé par le cœur : nouvel envoi 15 min plus tard. Les chiffres « demain »
+  gardent la dernière publication jusqu'à la suivante (documenté).
