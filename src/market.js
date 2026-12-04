@@ -23,6 +23,7 @@ const MINUTE = 60 * 1000;
 export const REFRESH_MS = 60 * MINUTE;
 export const WIND_REFRESH_MS = 3 * 60 * MINUTE;
 export const MANUAL_MIN_MS = 5 * MINUTE;
+const STARTUP_RETRY_MS = 5 * MINUTE;
 // The minute timer ticks a few seconds after the minute: without this
 // margin the hourly refresh would drift by a minute every hour.
 const TICK_MARGIN_MS = 5000;
@@ -46,7 +47,9 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
     if (lastAttemptAt === null) {
       return 'first refresh';
     }
-    if (at - lastAttemptAt < REFRESH_MS - TICK_MARGIN_MS) {
+    // Nothing known yet (the network was not up at start): retry sooner.
+    const wait = lastSuccessAt === null ? STARTUP_RETRY_MS : REFRESH_MS;
+    if (at - lastAttemptAt < wait - TICK_MARGIN_MS) {
       return null;
     }
     return lastSuccessAt === lastAttemptAt ? 'hourly refresh' : 'retry after a failure';
@@ -146,15 +149,14 @@ export function createMarket({ fetch = globalThis.fetch, now = () => Date.now() 
 }
 
 /**
- * The fresh slots, plus the known ones of the days the answer does not carry
- * (from `oldest` on).
+ * The fresh slots, plus the known ones (from `oldest` on) whose quarter hour
+ * the answer does not carry: a day missing or cut short keeps what was known.
  */
 function merge(known, fresh, oldest) {
-  const freshDays = new Set(fresh.map((slot) => marketDay(slot.start)));
-  const kept = known.filter((slot) => {
-    const day = marketDay(slot.start);
-    return day >= oldest && !freshDays.has(day);
-  });
+  const freshStarts = new Set(fresh.map((slot) => slot.start.getTime()));
+  const kept = known.filter(
+    (slot) => marketDay(slot.start) >= oldest && !freshStarts.has(slot.start.getTime()),
+  );
   return [...kept, ...fresh].sort((a, b) => a.start - b.start);
 }
 

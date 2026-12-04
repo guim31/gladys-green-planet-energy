@@ -270,3 +270,16 @@ test('a calendar the core refuses is sent again after 15 minutes, not every minu
   // The prices go on regardless (10:15).
   assert.equal(last(gladys, FEATURE.PRICE_NOW), 1.0099);
 });
+
+test('a first read that fails is tried again 5 minutes later', async () => {
+  const world = await createWorld({ connect: false });
+  world.api.down = true;
+  await world.gladys.connect();
+  assert.equal(world.api.count('prices'), 1);
+  await runFor(world, 4);
+  assert.equal(world.api.count('prices'), 1);
+  world.api.down = false;
+  await runFor(world, 1);
+  assert.equal(world.api.count('prices'), 2);
+  assert.equal(last(world.gladys, FEATURE.PRICE_NOW), 0.9852); // 10:05
+});
