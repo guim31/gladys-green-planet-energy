@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
 ### Added
 
 - The Green Planet Energy device (Ökostrom flex, Germany): price of the current
@@ -26,3 +28,6 @@ the notes of the version's GitHub Release.
   real price of each quarter hour.
 - A "Refresh the prices now" action.
 - Documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-green-planet-energy/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-green-planet-energy/releases/tag/v1.0.0
