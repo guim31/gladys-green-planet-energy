@@ -31,16 +31,24 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: createApp(gladys) registers the handlers before connect()
+src/app.js                        refresh cycle (container timer, onPoll fallback), states, calendar, scene events, action, widget
+src/gpe.js                        client of the JSON-RPC price endpoint, parsing (German local time, DST)
+src/market.js                     known prices and wind signal, refresh policy (one an hour, backoff)
+src/prices.js                     pure computations: current slot, summary, cheapest window
+src/device.js                     the one device and its states
+src/triggers.js                   scene events of a quarter hour that begins
+src/calendar.js                   energy calendar fed for the contract template (manifest energy_contracts)
+src/widget.js                     "Electricity prices" widget
+src/ledger.js                     quarter hours whose scene events are out (/data/scene-events.json)
+src/issues.js                     repeated failures logged once
+src/time.js                       the Europe/Berlin market clock
+src/i18n.js                       every user-facing text, en/fr/de/es
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest: config, action, widget, triggers, energy_contracts
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+scripts/probe.mjs                 reads the real endpoint (network), for a manual check
+test/                             node --test, against the SDK's fake Gladys and a fake endpoint
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +267,43 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Intégration Green Planet Energy (04/12/2026)
+
+**API.** `POST https://mein.green-planet-energy.de/p2`, JSON-RPC 2.0 sans clé, celui de la page
+« Strompreise » de l'espace client (bundle `/assets/index-*.js`, objet `r8`). Paramètres
+`{ von, bis, aggregatsZeitraum: "", aggregatsTyp: "", source: "Portal" }`, jours allemands
+`YYYY-MM-DD`, **bornes incluses** ; l'historique répond (mars et octobre 2026 vérifiés), un jour non
+publié est simplement absent. `aktuell` vaut le prix de maintenant quel que soit l'intervalle : ne
+pas s'en servir.
+
+- `getVerbrauchspreisUndWindsignal` : `datum` (« 04.12.26, 09:45 Uhr », heure allemande), `wert`
+  (prix facturé, ct/kWh en chaîne), `wertBoersenpreis` (part bourse), `festerArbeitspreis` (part
+  fixe : `wert = wertBoersenpreis + festerArbeitspreis`), `datumVP`/`wertVP` (courbe
+  « Windpreissignal » du portail, heures listées deux fois, non utilisée), `hohePreiseMeldung`.
+- `getPrognoseWindsignal` : `datum` (« 04.12.26 09:45 », sans « Uhr », heures listées deux fois :
+  la dernière valeur gagne, comme le graphique du portail), `wert` en % d'écart à la moyenne du jour
+  de la production des éoliennes de GPE ; ≥ +20 % = surplus selon le portail. Seul le jour même
+  répond.
+- Erreurs : `error` JSON-RPC (méthode inconnue), `result.errorCode ≠ 0`, ou `result.code` +
+  `debugMessage` sans `errorCode` (date mal formée, code −24).
+
+**Pièges découverts**
+
+- **Changement d'heure d'automne** (25/10/2026) : les 100 libellés du jour sont faux (01:45 absent,
+  02:45 trois fois) mais les 100 prix sont justes. Un jour complet (92/96/100 quarts d'heure) est
+  lu **par position** depuis minuit ; les libellés ne servent qu'à un jour incomplet. Le signal
+  éolien du même jour fusionne l'heure doublée (95 créneaux) : sans gravité, il ne sert qu'au
+  présent.
+- Les prix de décembre 2026 dépassent 1 €/kWh certains quarts d'heure : seuils de déclencheur
+  jusqu'à 1,50, bornes d'affichage −1..2.
+- **Contrat d'énergie** (cœur ≥ 5.2) : calendrier `green-planet-energy-flex` (`fifteen_minutes`,
+  EUR, Europe/Berlin) alimenté d'hier à demain avec `wert / 100`, modèle `rules`
+  `green-planet-energy-oekostrom-flex` (`price_from_calendar` + repli `{{input:fallback_price}}` +
+  `fixed` mensuel `{{input:base_price}}`). Le faux Gladys exige `energyCalendars: { clé: [] }` à la
+  création, sinon 403. Clés figées une fois publiées. Coûts jamais vérifiés sur une vraie facture.
+- Prix : une requête par heure au plus, échecs compris (l'action manuelle pas deux fois en 5 min) ;
+  vent : toutes les 3 h et juste après minuit (le point d'accès ne sert que le jour même), jamais
+  pendant une panne. Une réponse vide ou sans un jour n'efface pas les prix connus de ce jour (fusion
+  par jour). Calendrier refusé par le cœur : nouvel envoi 15 min plus tard. Les chiffres « demain »
+  gardent la dernière publication jusqu'à la suivante (documenté).

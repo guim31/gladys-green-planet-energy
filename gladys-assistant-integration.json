@@ -1,177 +1,762 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Green Planet Energy",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Dynamic electricity prices of Green Planet Energy (Ökostrom flex, Germany) and its wind signal.",
+    "fr": "Prix dynamiques de l'électricité Green Planet Energy (Ökostrom flex, Allemagne) et signal éolien.",
+    "de": "Dynamische Strompreise von Green Planet Energy (Ökostrom flex) und das Windsignal.",
+    "es": "Precios dinámicos de la luz de Green Planet Energy (Ökostrom flex, Alemania) y señal eólica."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-green-planet-energy:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-green-planet-energy/main/cover.png",
+  "categories": ["energy"],
+  "countries": ["DE"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Green Planet Energy prices",
+        "fr": "Prix Green Planet Energy",
+        "de": "Green-Planet-Energy-Preise",
+        "es": "Precios de Green Planet Energy"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Green Planet Energy publishes the quarter-hour prices of its dynamic tariff Ökostrom flex, without account or key, and the wind signal of its own wind farms. Tomorrow's prices arrive in the early afternoon. Add the Green Planet Energy device from the Discovery tab, the price widget from the dashboard, and the Ökostrom flex contract on your meter to get the costs. Not affiliated with Green Planet Energy.",
+        "fr": "Green Planet Energy publie les prix au quart d'heure de son tarif dynamique Ökostrom flex, sans compte ni clé, et le signal éolien de ses propres parcs. Les prix du lendemain arrivent en début d'après-midi. Ajoutez l'appareil Green Planet Energy depuis l'onglet Découverte, le widget des prix depuis le tableau de bord, et le contrat Ökostrom flex sur votre compteur pour obtenir les coûts. Sans lien avec Green Planet Energy.",
+        "de": "Green Planet Energy veröffentlicht die Viertelstundenpreise seines dynamischen Tarifs Ökostrom flex, ohne Konto und ohne Schlüssel, und das Windsignal seiner eigenen Windparks. Die Preise für morgen kommen am frühen Nachmittag. Füge das Gerät Green Planet Energy über den Tab „Entdecken“ hinzu, das Preis-Widget über das Dashboard und den Vertrag Ökostrom flex an deinem Zähler, um die Kosten zu sehen. Nicht mit Green Planet Energy verbunden.",
+        "es": "Green Planet Energy publica los precios por cuarto de hora de su tarifa dinámica Ökostrom flex, sin cuenta ni clave, y la señal eólica de sus propios parques. Los precios de mañana llegan a primera hora de la tarde. Añada el dispositivo Green Planet Energy desde la pestaña Descubrir, el widget de precios desde el panel y el contrato Ökostrom flex en su contador para obtener los costes. Sin relación con Green Planet Energy."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-green-planet-energy/blob/main/docs/en.md",
+          "label": {
+            "en": "Documentation",
+            "fr": "Documentation",
+            "de": "Dokumentation",
+            "es": "Documentación"
+          }
+        },
+        {
+          "url": "https://mein.green-planet-energy.de/dynamischer-tarif/strompreise",
+          "label": {
+            "en": "Green Planet Energy prices",
+            "fr": "Prix Green Planet Energy",
+            "de": "Green-Planet-Energy-Preise",
+            "es": "Precios de Green Planet Energy"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Used when the device is added to Gladys: the names do not change afterwards.",
+        "fr": "Utilisée quand l'appareil est ajouté à Gladys : les noms ne changent plus ensuite.",
+        "de": "Wird beim Hinzufügen des Geräts zu Gladys verwendet: Die Namen ändern sich danach nicht mehr.",
+        "es": "Se usa cuando el dispositivo se añade a Gladys: los nombres ya no cambian después."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
+      "key": "refresh",
+      "label": {
+        "en": "Refresh the prices now",
+        "fr": "Relever les prix maintenant",
+        "de": "Preise jetzt abrufen",
+        "es": "Consultar los precios ahora"
+      },
+      "description": {
+        "en": "Reads Green Planet Energy now and shows what it publishes for today and tomorrow.",
+        "fr": "Interroge Green Planet Energy maintenant et affiche ce qu'il publie pour aujourd'hui et demain.",
+        "de": "Fragt Green Planet Energy jetzt ab und zeigt, was für heute und morgen veröffentlicht ist.",
+        "es": "Consulta Green Planet Energy ahora y muestra lo que publica para hoy y mañana."
+      },
+      "timeout_seconds": 60
+    }
+  ],
+  "widgets": [
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
+      "key": "prices",
+      "label": {
+        "en": "Electricity prices",
+        "fr": "Prix de l'électricité",
+        "de": "Strompreise",
+        "es": "Precios de la luz"
+      },
+      "description": {
+        "en": "The price curve of the day, the current price and the cheapest time.",
+        "fr": "Courbe des prix du jour, prix actuel et heure la moins chère.",
+        "de": "Preiskurve des Tages, aktueller Preis und günstigste Zeit.",
+        "es": "Curva de precios del día, precio actual y hora más barata."
+      },
+      "icon": "bar-chart-2",
+      "settings": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "show_tomorrow",
+          "type": "boolean",
+          "label": {
+            "en": "Show tomorrow's prices",
+            "fr": "Afficher les prix de demain",
+            "de": "Preise von morgen anzeigen",
+            "es": "Mostrar los precios de mañana"
+          },
+          "default": true
+        },
+        {
+          "key": "show_wind",
+          "type": "boolean",
+          "label": {
+            "en": "Show the wind signal",
+            "fr": "Afficher le signal éolien",
+            "de": "Windsignal anzeigen",
+            "es": "Mostrar la señal eólica"
+          },
+          "default": true
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "cheapest_window_started",
+      "label": {
+        "en": "Cheapest time of the day begins",
+        "fr": "Le moment le moins cher du jour commence",
+        "de": "Die günstigste Zeit des Tages beginnt",
+        "es": "Empieza el momento más barato del día"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Start of the cheapest run of consecutive quarter hours of the day: to start an appliance once.",
+        "fr": "Début de la plage de quarts d'heure consécutifs la moins chère du jour : pour lancer un appareil une fois.",
+        "de": "Beginn des günstigsten Blocks aufeinanderfolgender Viertelstunden des Tages: um ein Gerät einmal zu starten.",
+        "es": "Inicio del tramo de cuartos de hora consecutivos más barato del día: para poner en marcha un aparato una vez."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "duration",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Length of the window",
+            "fr": "Durée de la plage",
+            "de": "Länge des Blocks",
+            "es": "Duración del tramo"
+          },
+          "description": {
+            "en": "15 minutes is the cheapest quarter hour of the day.",
+            "fr": "15 minutes, c'est le quart d'heure le moins cher du jour.",
+            "de": "15 Minuten sind die günstigste Viertelstunde des Tages.",
+            "es": "15 minutos es el cuarto de hora más barato del día."
+          },
+          "required": true,
+          "default": "60",
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "15",
+              "label": {
+                "en": "15 minutes",
+                "fr": "15 minutes",
+                "de": "15 Minuten",
+                "es": "15 minutos"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 minutes",
+                "fr": "30 minutes",
+                "de": "30 Minuten",
+                "es": "30 minutos"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 hour",
+                "fr": "1 heure",
+                "de": "1 Stunde",
+                "es": "1 hora"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 hours",
+                "fr": "2 heures",
+                "de": "2 Stunden",
+                "es": "2 horas"
+              }
+            },
+            {
+              "value": "180",
+              "label": {
+                "en": "3 hours",
+                "fr": "3 heures",
+                "de": "3 Stunden",
+                "es": "3 horas"
+              }
+            },
+            {
+              "value": "240",
+              "label": {
+                "en": "4 hours",
+                "fr": "4 heures",
+                "de": "4 Stunden",
+                "es": "4 horas"
+              }
+            },
+            {
+              "value": "360",
+              "label": {
+                "en": "6 hours",
+                "fr": "6 heures",
+                "de": "6 Stunden",
+                "es": "6 horas"
+              }
+            },
+            {
+              "value": "480",
+              "label": {
+                "en": "8 hours",
+                "fr": "8 heures",
+                "de": "8 Stunden",
+                "es": "8 horas"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "average_price",
+          "type": "number",
+          "label": {
+            "en": "Average price (€/kWh)",
+            "fr": "Prix moyen (€/kWh)",
+            "de": "Durchschnittspreis (€/kWh)",
+            "es": "Precio medio (€/kWh)"
+          }
+        },
+        {
+          "key": "start_time",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Start (HH:MM)",
+            "fr": "Début (HH:MM)",
+            "de": "Beginn (HH:MM)",
+            "es": "Inicio (HH:MM)"
+          }
+        },
+        {
+          "key": "end_time",
+          "type": "string",
+          "label": {
+            "en": "End (HH:MM)",
+            "fr": "Fin (HH:MM)",
+            "de": "Ende (HH:MM)",
+            "es": "Fin (HH:MM)"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
+    },
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "price_below_threshold",
+      "label": {
+        "en": "Price goes below a threshold",
+        "fr": "Le prix passe sous un seuil",
+        "de": "Der Preis fällt unter eine Schwelle",
+        "es": "El precio baja de un umbral"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The quarter hour that begins is under the threshold, the one before was not. Fires once per crossing.",
+        "fr": "Le quart d'heure qui commence est sous le seuil, le précédent ne l'était pas. Une fois par passage.",
+        "de": "Die beginnende Viertelstunde liegt unter der Schwelle, die vorige nicht. Einmal pro Unterschreitung.",
+        "es": "El cuarto de hora que empieza está bajo el umbral y el anterior no. Una vez por cada paso."
+      },
       "fields": [
         {
-          "key": "device",
+          "key": "threshold",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Threshold",
+            "fr": "Seuil",
+            "de": "Schwelle",
+            "es": "Umbral"
+          },
+          "description": {
+            "en": "The price billed per kWh, as shown by the device.",
+            "fr": "Le prix facturé par kWh, celui de l'appareil.",
+            "de": "Der Abrechnungspreis pro kWh, wie beim Gerät.",
+            "es": "El precio facturado por kWh, el del dispositivo."
+          },
+          "required": true,
+          "default": "0.30",
+          "options": [
+            {
+              "value": "0.00",
+              "label": {
+                "en": "0.00 €/kWh",
+                "fr": "0,00 €/kWh",
+                "de": "0,00 €/kWh",
+                "es": "0,00 €/kWh"
+              }
+            },
+            {
+              "value": "0.05",
+              "label": {
+                "en": "0.05 €/kWh",
+                "fr": "0,05 €/kWh",
+                "de": "0,05 €/kWh",
+                "es": "0,05 €/kWh"
+              }
+            },
+            {
+              "value": "0.10",
+              "label": {
+                "en": "0.10 €/kWh",
+                "fr": "0,10 €/kWh",
+                "de": "0,10 €/kWh",
+                "es": "0,10 €/kWh"
+              }
+            },
+            {
+              "value": "0.15",
+              "label": {
+                "en": "0.15 €/kWh",
+                "fr": "0,15 €/kWh",
+                "de": "0,15 €/kWh",
+                "es": "0,15 €/kWh"
+              }
+            },
+            {
+              "value": "0.20",
+              "label": {
+                "en": "0.20 €/kWh",
+                "fr": "0,20 €/kWh",
+                "de": "0,20 €/kWh",
+                "es": "0,20 €/kWh"
+              }
+            },
+            {
+              "value": "0.25",
+              "label": {
+                "en": "0.25 €/kWh",
+                "fr": "0,25 €/kWh",
+                "de": "0,25 €/kWh",
+                "es": "0,25 €/kWh"
+              }
+            },
+            {
+              "value": "0.30",
+              "label": {
+                "en": "0.30 €/kWh",
+                "fr": "0,30 €/kWh",
+                "de": "0,30 €/kWh",
+                "es": "0,30 €/kWh"
+              }
+            },
+            {
+              "value": "0.35",
+              "label": {
+                "en": "0.35 €/kWh",
+                "fr": "0,35 €/kWh",
+                "de": "0,35 €/kWh",
+                "es": "0,35 €/kWh"
+              }
+            },
+            {
+              "value": "0.40",
+              "label": {
+                "en": "0.40 €/kWh",
+                "fr": "0,40 €/kWh",
+                "de": "0,40 €/kWh",
+                "es": "0,40 €/kWh"
+              }
+            },
+            {
+              "value": "0.45",
+              "label": {
+                "en": "0.45 €/kWh",
+                "fr": "0,45 €/kWh",
+                "de": "0,45 €/kWh",
+                "es": "0,45 €/kWh"
+              }
+            },
+            {
+              "value": "0.50",
+              "label": {
+                "en": "0.50 €/kWh",
+                "fr": "0,50 €/kWh",
+                "de": "0,50 €/kWh",
+                "es": "0,50 €/kWh"
+              }
+            },
+            {
+              "value": "0.55",
+              "label": {
+                "en": "0.55 €/kWh",
+                "fr": "0,55 €/kWh",
+                "de": "0,55 €/kWh",
+                "es": "0,55 €/kWh"
+              }
+            },
+            {
+              "value": "0.60",
+              "label": {
+                "en": "0.60 €/kWh",
+                "fr": "0,60 €/kWh",
+                "de": "0,60 €/kWh",
+                "es": "0,60 €/kWh"
+              }
+            },
+            {
+              "value": "0.65",
+              "label": {
+                "en": "0.65 €/kWh",
+                "fr": "0,65 €/kWh",
+                "de": "0,65 €/kWh",
+                "es": "0,65 €/kWh"
+              }
+            },
+            {
+              "value": "0.70",
+              "label": {
+                "en": "0.70 €/kWh",
+                "fr": "0,70 €/kWh",
+                "de": "0,70 €/kWh",
+                "es": "0,70 €/kWh"
+              }
+            },
+            {
+              "value": "0.75",
+              "label": {
+                "en": "0.75 €/kWh",
+                "fr": "0,75 €/kWh",
+                "de": "0,75 €/kWh",
+                "es": "0,75 €/kWh"
+              }
+            },
+            {
+              "value": "0.80",
+              "label": {
+                "en": "0.80 €/kWh",
+                "fr": "0,80 €/kWh",
+                "de": "0,80 €/kWh",
+                "es": "0,80 €/kWh"
+              }
+            },
+            {
+              "value": "0.85",
+              "label": {
+                "en": "0.85 €/kWh",
+                "fr": "0,85 €/kWh",
+                "de": "0,85 €/kWh",
+                "es": "0,85 €/kWh"
+              }
+            },
+            {
+              "value": "0.90",
+              "label": {
+                "en": "0.90 €/kWh",
+                "fr": "0,90 €/kWh",
+                "de": "0,90 €/kWh",
+                "es": "0,90 €/kWh"
+              }
+            },
+            {
+              "value": "0.95",
+              "label": {
+                "en": "0.95 €/kWh",
+                "fr": "0,95 €/kWh",
+                "de": "0,95 €/kWh",
+                "es": "0,95 €/kWh"
+              }
+            },
+            {
+              "value": "1.00",
+              "label": {
+                "en": "1.00 €/kWh",
+                "fr": "1,00 €/kWh",
+                "de": "1,00 €/kWh",
+                "es": "1,00 €/kWh"
+              }
+            },
+            {
+              "value": "1.05",
+              "label": {
+                "en": "1.05 €/kWh",
+                "fr": "1,05 €/kWh",
+                "de": "1,05 €/kWh",
+                "es": "1,05 €/kWh"
+              }
+            },
+            {
+              "value": "1.10",
+              "label": {
+                "en": "1.10 €/kWh",
+                "fr": "1,10 €/kWh",
+                "de": "1,10 €/kWh",
+                "es": "1,10 €/kWh"
+              }
+            },
+            {
+              "value": "1.15",
+              "label": {
+                "en": "1.15 €/kWh",
+                "fr": "1,15 €/kWh",
+                "de": "1,15 €/kWh",
+                "es": "1,15 €/kWh"
+              }
+            },
+            {
+              "value": "1.20",
+              "label": {
+                "en": "1.20 €/kWh",
+                "fr": "1,20 €/kWh",
+                "de": "1,20 €/kWh",
+                "es": "1,20 €/kWh"
+              }
+            },
+            {
+              "value": "1.25",
+              "label": {
+                "en": "1.25 €/kWh",
+                "fr": "1,25 €/kWh",
+                "de": "1,25 €/kWh",
+                "es": "1,25 €/kWh"
+              }
+            },
+            {
+              "value": "1.30",
+              "label": {
+                "en": "1.30 €/kWh",
+                "fr": "1,30 €/kWh",
+                "de": "1,30 €/kWh",
+                "es": "1,30 €/kWh"
+              }
+            },
+            {
+              "value": "1.35",
+              "label": {
+                "en": "1.35 €/kWh",
+                "fr": "1,35 €/kWh",
+                "de": "1,35 €/kWh",
+                "es": "1,35 €/kWh"
+              }
+            },
+            {
+              "value": "1.40",
+              "label": {
+                "en": "1.40 €/kWh",
+                "fr": "1,40 €/kWh",
+                "de": "1,40 €/kWh",
+                "es": "1,40 €/kWh"
+              }
+            },
+            {
+              "value": "1.45",
+              "label": {
+                "en": "1.45 €/kWh",
+                "fr": "1,45 €/kWh",
+                "de": "1,45 €/kWh",
+                "es": "1,45 €/kWh"
+              }
+            },
+            {
+              "value": "1.50",
+              "label": {
+                "en": "1.50 €/kWh",
+                "fr": "1,50 €/kWh",
+                "de": "1,50 €/kWh",
+                "es": "1,50 €/kWh"
+              }
+            }
+          ]
         }
       ],
-      "outputs": [
+      "variables": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "Price (€/kWh)",
+            "fr": "Prix (€/kWh)",
+            "de": "Preis (€/kWh)",
+            "es": "Precio (€/kWh)"
+          }
+        },
+        {
+          "key": "start_time",
+          "type": "string",
+          "label": {
+            "en": "Start (HH:MM)",
+            "fr": "Début (HH:MM)",
+            "de": "Beginn (HH:MM)",
+            "es": "Inicio (HH:MM)"
+          }
+        },
+        {
+          "key": "end_time",
+          "type": "string",
+          "label": {
+            "en": "Under it until (HH:MM)",
+            "fr": "Sous le seuil jusqu'à (HH:MM)",
+            "de": "Darunter bis (HH:MM)",
+            "es": "Por debajo hasta (HH:MM)"
+          }
         }
       ]
     }
   ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
-    }
-  ]
+  "energy_contracts": {
+    "calendars": [
+      {
+        "key": "green-planet-energy-flex",
+        "granularity": "fifteen_minutes",
+        "currency": "EUR",
+        "timezone": "Europe/Berlin"
+      }
+    ],
+    "templates": [
+      {
+        "key": "green-planet-energy-oekostrom-flex",
+        "name": {
+          "en": "Green Planet Energy Ökostrom flex",
+          "fr": "Green Planet Energy Ökostrom flex",
+          "de": "Green Planet Energy Ökostrom flex",
+          "es": "Green Planet Energy Ökostrom flex"
+        },
+        "description": {
+          "en": "The quarter-hour price billed by Green Planet Energy, fed by the integration, plus your monthly base price.",
+          "fr": "Le prix au quart d'heure facturé par Green Planet Energy, fourni par l'intégration, plus votre prix de base mensuel.",
+          "de": "Der von Green Planet Energy abgerechnete Viertelstundenpreis, von der Integration geliefert, plus dein monatlicher Grundpreis.",
+          "es": "El precio por cuarto de hora facturado por Green Planet Energy, aportado por la integración, más su precio base mensual."
+        },
+        "country": "DE",
+        "currency": "EUR",
+        "timezone": "Europe/Berlin",
+        "pricing_mode": "rules",
+        "version": "1",
+        "calendars": ["green-planet-energy-flex"],
+        "inputs": [
+          {
+            "key": "base_price",
+            "type": "number",
+            "unit": "EUR/month",
+            "label": {
+              "en": "Monthly base price",
+              "fr": "Prix de base mensuel",
+              "de": "Monatlicher Grundpreis",
+              "es": "Precio base mensual"
+            },
+            "description": {
+              "en": "The Grundpreis of your contract, in EUR per month including VAT (it depends on your grid area).",
+              "fr": "Le Grundpreis de votre contrat, en € par mois TTC (il dépend de votre zone de réseau).",
+              "de": "Der Grundpreis deines Vertrags in € pro Monat brutto (er hängt von deinem Netzgebiet ab).",
+              "es": "El Grundpreis de su contrato, en € al mes con IVA (depende de su zona de red)."
+            },
+            "default": 0,
+            "required": true
+          },
+          {
+            "key": "fallback_price",
+            "type": "number",
+            "unit": "EUR/kWh",
+            "label": {
+              "en": "Price when none is known",
+              "fr": "Prix quand aucun n'est connu",
+              "de": "Preis, wenn keiner bekannt ist",
+              "es": "Precio cuando no se conoce ninguno"
+            },
+            "description": {
+              "en": "Used for a quarter hour without a published price (the integration stopped, for instance).",
+              "fr": "Utilisé pour un quart d'heure sans prix publié (intégration arrêtée, par exemple).",
+              "de": "Gilt für eine Viertelstunde ohne veröffentlichten Preis (etwa wenn die Integration gestoppt war).",
+              "es": "Se usa para un cuarto de hora sin precio publicado (por ejemplo, con la integración detenida)."
+            },
+            "default": 0.35,
+            "required": true
+          }
+        ],
+        "tariff": {
+          "tariff_version": 1,
+          "calendars": ["green-planet-energy-flex"],
+          "components": [
+            {
+              "key": "energy",
+              "kind": "consumption",
+              "rules": [
+                {
+                  "label": "Ökostrom flex",
+                  "price_from_calendar": "green-planet-energy-flex"
+                }
+              ],
+              "fallback": {
+                "label": "Ökostrom flex (fallback)",
+                "price": "{{input:fallback_price}}"
+              }
+            },
+            {
+              "key": "base_price",
+              "kind": "fixed",
+              "amount": "{{input:base_price}}",
+              "per": "month"
+            }
+          ]
+        }
+      }
+    ]
+  }
 }
